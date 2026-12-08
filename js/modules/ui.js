@@ -1,5 +1,4 @@
 // LocalDrop — UI Controller (iPhone-optimized)
-
 export class UI {
     showScreen(name) {
         document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -29,19 +28,21 @@ export class UI {
     }
 
     displayQR(data) {
-  const container = document.getElementById('qr-container');
-  container.innerHTML = '';
-  // QRCode is now globally available from qrcode.min.js
-  if (typeof window.QRCode !== 'undefined') {
-    new window.QRCode(container, {
-      text: data, width: 220, height: 220,
-      colorDark: '#000000', colorLight: '#ffffff',
-      correctLevel: window.QRCode.CorrectLevel.M
-    });
-  } else {
-    console.error('QRCode library not loaded!');
-  }
-}
+        const container = document.getElementById('qr-container');
+        container.innerHTML = '';
+        if (typeof window.QRCode !== 'undefined') {
+            new window.QRCode(container, {
+                text: data,
+                width: 300,           // ✅ Bigger = easier scan
+                height: 300,          // ✅ Bigger = easier scan
+                colorDark: '#000000',
+                colorLight: '#ffffff',
+                correctLevel: window.QRCode.CorrectLevel.L  // ✅ L = less dense modules
+            });
+        } else {
+            console.error('QRCode library not loaded!');
+        }
+    }
 
     displayCode(code) {
         document.getElementById('code-text').value = code;
@@ -64,26 +65,23 @@ export class UI {
         div.className = 'file-item';
         div.id = `file-${file.id}`;
         div.innerHTML = `
-            <div class="file-icon-wrap">📄</div>
-            <div class="file-info">
-                <div class="file-name">${this._escape(file.name)}</div>
-                <div class="file-meta" id="meta-${file.id}">0% • ${this._formatBytes(file.size)}</div>
-                <div class="file-progress"><div class="file-progress-bar" id="prog-${file.id}" style="width:0%"></div></div>
-            </div>
-            <div class="file-actions">
-                <button class="btn-pause" data-id="${file.id}" data-state="playing">⏸</button>
-                <button class="btn-cancel" data-id="${file.id}">✕</button>
-            </div>
-        `;
+<div class="file-icon-wrap">📄</div>
+<div class="file-info">
+<div class="file-name">${this._escape(file.name)}</div>
+<div class="file-meta" id="meta-${file.id}">0% • ${this._formatBytes(file.size)}</div>
+<div class="file-progress"><div class="file-progress-bar" id="prog-${file.id}" style="width:0%"></div></div>
+</div>
+<div class="file-actions">
+<button class="btn-pause" data-id="${file.id}" data-state="playing">⏸</button>
+<button class="btn-cancel" data-id="${file.id}">✕</button>
+</div>
+`;
         queue.appendChild(div);
-
-        // 绑定事件
         div.querySelector('.btn-pause').onclick = (e) => {
             const btn = e.target;
             const id = btn.dataset.id;
             if (btn.dataset.state === 'playing') {
                 btn.textContent = '▶'; btn.dataset.state = 'paused';
-                // 通知 main.js 调用 transfer.pause(id)
                 window.dispatchEvent(new CustomEvent('localdrop-pause', { detail: { id } }));
             } else {
                 btn.textContent = '⏸'; btn.dataset.state = 'playing';
@@ -118,17 +116,16 @@ export class UI {
         const queue = document.getElementById('receive-queue');
         const hint = queue.querySelector('.empty-hint');
         if (hint) hint.remove();
-
         const div = document.createElement('div');
         div.className = 'file-item';
         div.innerHTML = `
-            <div class="file-icon-wrap">📄</div>
-            <div class="file-info">
-                <div class="file-name">${this._escape(file.name)}</div>
-                <div class="file-meta">${this._formatBytes(file.size)}</div>
-            </div>
-            <a class="btn-download" href="${file.url}" download="${this._escape(file.name)}">Save</a>
-        `;
+<div class="file-icon-wrap">📄</div>
+<div class="file-info">
+<div class="file-name">${this._escape(file.name)}</div>
+<div class="file-meta">${this._formatBytes(file.size)}</div>
+</div>
+<a class="btn-download" href="${file.url}" download="${this._escape(file.name)}">Save</a>
+`;
         queue.appendChild(div);
     }
 
@@ -136,7 +133,6 @@ export class UI {
         const t = document.getElementById('toast');
         t.textContent = msg;
         t.classList.remove('hidden');
-        // Haptic feedback if available
         if (navigator.vibrate) navigator.vibrate(10);
         setTimeout(() => t.classList.add('hidden'), 2500);
     }

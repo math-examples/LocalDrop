@@ -219,3 +219,10 @@ html, body {
 ::-webkit-scrollbar { width: 3px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 2px; }
+/* ===== QR SIZE OVERRIDE ===== */
+.qr-container canvas,
+.qr-container img {
+    width: 300px !important;
+    height: 300px !important;
+    display: block;
+}

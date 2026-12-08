@@ -1,106 +1,95 @@
 // LocalDrop — Signaling via QR / Manual (zero server)
-// ❌ REMOVED: import { QRCode } from '../lib/qrcode.mjs';
 import QrScanner from '../lib/qr-scanner.min.js';
 
-// Explicitly set worker path
-QrScanner.WORKER_PATH = '../lib/qr-scanner-worker.min.js';
+QrScanner.WORKER_PATH = 'js/lib/qr-scanner-worker.min.js';
 
 export class Signaling {
-  constructor() {
-    this.peer = null;
-    this.dataChannel = null;
-    this._scanner = null;
-  }
-
-  _createPeer() {
-    this.peer = new RTCPeerConnection({ iceServers: [] });
-  }
-
-  async createOffer() {
-    this._createPeer();
-    this.dataChannel = this.peer.createDataChannel('localdrop', { ordered: true });
-    const offer = await this.peer.createOffer();
-    await this.peer.setLocalDescription(offer);
-    await this._waitForIce();
-    return JSON.stringify({
-      type: 'offer',
-      sdp: this.peer.localDescription.sdp
-    });
-  }
-
-  async createAnswer(offerStr) {
-    const offer = typeof offerStr === 'string' && offerStr.startsWith('{')
-      ? JSON.parse(offerStr) : { type: 'offer', sdp: offerStr };
-    this._createPeer();
-    this.peer.ondatachannel = (e) => { this.dataChannel = e.channel; };
-    await this.peer.setRemoteDescription({ type: 'offer', sdp: offer.sdp });
-    const answer = await this.peer.createAnswer();
-    await this.peer.setLocalDescription(answer);
-    await this._waitForIce();
-    return JSON.stringify({
-      type: 'answer',
-      sdp: this.peer.localDescription.sdp
-    });
-  }
-
-  async acceptAnswer(answerStr) {
-    const answer = typeof answerStr === 'string' && answerStr.startsWith('{')
-      ? JSON.parse(answerStr) : { type: 'answer', sdp: answerStr };
-    await this.peer.setRemoteDescription({ type: 'answer', sdp: answer.sdp });
-  }
-
-  getDataChannel() {
-    return this.dataChannel;
-  }
-
-  getPeer() {
-    return this.peer;
-  }
-
-  _waitForIce() {
-    return new Promise((resolve) => {
-      if (this.peer.iceGatheringState === 'complete') resolve();
-      else {
-        this.peer.onicegatheringstatechange = () => {
-          if (this.peer.iceGatheringState === 'complete') resolve();
-        };
-      }
-    });
-  }
-
-  async scanQR() {
-    return new Promise((resolve, reject) => {
-      const video = document.getElementById('qr-video');
-      if (typeof QrScanner === 'undefined') {
-        import('../lib/qr-scanner.min.js').then(() => {
-          this._startScanner(video, resolve, reject);
-        }).catch(reject);
-      } else {
-        this._startScanner(video, resolve, reject);
-      }
-    });
-  }
-
-  _startScanner(video, resolve, reject) {
-    this._scanner = new QrScanner(video, (result) => {
-      this.stopScan();
-      resolve(result);
-    }, { highlightScanRegion: false, returnDetailedScanResult: false });
-    this._scanner.start();
-  }
-
-  stopScan() {
-    if (this._scanner) {
-      this._scanner.stop();
-      this._scanner.destroy();
-      this._scanner = null;
+    constructor() {
+        this.peer = null;
+        this.dataChannel = null;
+        this._scanner = null;
     }
-  }
 
-  disconnect() {
-    if (this.dataChannel) { try { this.dataChannel.close(); } catch(e){} }
-    if (this.peer) { try { this.peer.close(); } catch(e){} }
-    this.dataChannel = null;
-    this.peer = null;
-  }
+    _createPeer() {
+        this.peer = new RTCPeerConnection({ iceServers: [] });
+    }
+
+    async createOffer() {
+        this._createPeer();
+        this.dataChannel = this.peer.createDataChannel('localdrop', { ordered: true });
+        const offer = await this.peer.createOffer();
+        await this.peer.setLocalDescription(offer);
+        await this._waitForIce();
+        // ✅ Return FULL SDP — do NOT minify, it breaks setRemoteDescription
+        return JSON.stringify({ type: 'offer', sdp: this.peer.localDescription.sdp });
+    }
+
+    async createAnswer(offerStr) {
+        const offer = typeof offerStr === 'string' && offerStr.startsWith('{')
+            ? JSON.parse(offerStr) : { type: 'offer', sdp: offerStr };
+        this._createPeer();
+        this.peer.ondatachannel = (e) => { this.dataChannel = e.channel; };
+        await this.peer.setRemoteDescription({ type: 'offer', sdp: offer.sdp });
+        const answer = await this.peer.createAnswer();
+        await this.peer.setLocalDescription(answer);
+        await this._waitForIce();
+        // ✅ Return FULL SDP
+        return JSON.stringify({ type: 'answer', sdp: this.peer.localDescription.sdp });
+    }
+
+    async acceptAnswer(answerStr) {
+    const answer = typeof answerStr === 'string' && answerStr.startsWith('{')
+        ? JSON.parse(answerStr) : { type: 'answer', sdp: answerStr };
+    await this.peer.setRemoteDescription({ type: 'answer', sdp: answer.sdp });
+    // ✅ 不需要手动等 — transfer.setupChannel() 会监听 onopen
+}
+
+    getDataChannel() {
+        return this.dataChannel;
+    }
+
+    getPeer() {
+        return this.peer;
+    }
+
+    _waitForIce() {
+        return new Promise((resolve) => {
+            if (this.peer.iceGatheringState === 'complete') resolve();
+            else {
+                this.peer.onicegatheringstatechange = () => {
+                    if (this.peer.iceGatheringState === 'complete') resolve();
+                };
+            }
+        });
+    }
+
+    async scanQR() {
+        return new Promise((resolve, reject) => {
+            const video = document.getElementById('qr-video');
+            this._startScanner(video, resolve, reject);
+        });
+    }
+
+    _startScanner(video, resolve, reject) {
+        this._scanner = new QrScanner(video, (result) => {
+            this.stopScan();
+            resolve(result);
+        }, { highlightScanRegion: false, returnDetailedScanResult: false });
+        this._scanner.start();
+    }
+
+    stopScan() {
+        if (this._scanner) {
+            this._scanner.stop();
+            this._scanner.destroy();
+            this._scanner = null;
+        }
+    }
+
+    disconnect() {
+        if (this.dataChannel) { try { this.dataChannel.close(); } catch(e){} }
+        if (this.peer) { try { this.peer.close(); } catch(e){} }
+        this.dataChannel = null;
+        this.peer = null;
+    }
 }
