@@ -1,16 +1,161 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Welcome</title>
-  <style>
-    body { font-family: system-ui; max-width: 800px; margin: 4rem auto; padding: 0 2rem; }
-    h1 { color: #0969da; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#000000">
+    <meta name="apple-mobile-web-app-title" content="LocalDrop">
+    <title>LocalDrop</title>
+    <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <h1>🚀 Site is live</h1>
-  <p>Push changes to this branch and GitHub Pages updates automatically.</p>
+    <div id="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-dots">
+                <span class="dot green"></span>
+                <span class="dot yellow"></span>
+                <span class="dot red"></span>
+            </div>
+            <h1 class="header-title">LocalDrop</h1>
+            <span class="status-badge" id="status-badge">Not Connected</span>
+        </header>
+
+        <!-- Connection Screen -->
+        <section id="screen-connect" class="screen active">
+            <div class="hero-icon">
+                <svg width="72" height="72" viewBox="0 0 72 72" fill="none">
+                    <rect x="8" y="20" width="40" height="32" rx="8" fill="#007AFF" opacity="0.9"/>
+                    <rect x="24" y="12" width="40" height="32" rx="8" fill="#34C759" opacity="0.8"/>
+                    <path d="M20 36L32 28V44L20 36Z" fill="white"/>
+                </svg>
+            </div>
+            <h2 class="hero-title">Share Files Locally</h2>
+            <p class="hero-sub">No server · No cloud · Fully encrypted · 100% private</p>
+
+            <div class="card">
+                <div class="card-icon">📤</div>
+                <h3 class="card-title">I want to send first</h3>
+                <p class="card-desc">Generate a connection code for the other device</p>
+                <button class="btn btn-primary" id="btn-generate-offer">
+                    <span class="btn-icon">🔗</span> Generate Connection Code
+                </button>
+            </div>
+
+            <div class="card">
+                <div class="card-icon">📥</div>
+                <h3 class="card-title">I want to receive first</h3>
+                <p class="card-desc">Scan a QR code or paste a connection code</p>
+                <button class="btn btn-secondary" id="btn-scan-qr">
+                    <span class="btn-icon">📷</span> Scan QR Code
+                </button>
+                <button class="btn btn-secondary" id="btn-paste-code">
+                    <span class="btn-icon">📝</span> Paste Code
+                </button>
+            </div>
+
+            <!-- QR Display Area -->
+            <div id="qr-area" class="hidden">
+                <div class="qr-card">
+                    <div class="qr-container" id="qr-container"></div>
+                    <p class="qr-hint">Let the other device scan this QR code</p>
+                </div>
+                <div class="code-card">
+                    <p class="code-label">Or copy this code:</p>
+                    <textarea id="code-text" class="code-text" readonly></textarea>
+                    <div class="code-actions">
+                        <button class="btn btn-small btn-outline" id="btn-copy-code">Copy</button>
+                        <button class="btn btn-small btn-primary" id="btn-wait-answer">I've shared it →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- QR Scanner Area -->
+            <div id="scanner-area" class="hidden">
+                <div class="scanner-frame-container">
+                    <video id="qr-video" playsinline></video>
+                    <div class="scanner-overlay">
+                        <div class="scanner-target">
+                            <div class="target-corner tl"></div>
+                            <div class="target-corner tr"></div>
+                            <div class="target-corner bl"></div>
+                            <div class="target-corner br"></div>
+                        </div>
+                        <p class="scanner-hint">Point camera at QR code</p>
+                    </div>
+                </div>
+                <button class="btn btn-danger btn-small" id="btn-stop-scan">Cancel</button>
+            </div>
+
+            <!-- Manual Paste Area -->
+            <div id="paste-area" class="hidden">
+                <p class="code-label">Paste the connection code:</p>
+                <textarea id="paste-input" class="code-text" placeholder="Paste code here..."></textarea>
+                <button class="btn btn-primary" id="btn-submit-code">Connect</button>
+            </div>
+        </section>
+
+        <!-- Transfer Screen -->
+        <section id="screen-transfer" class="screen">
+            <!-- Connected Bar -->
+            <div class="connected-bar">
+                <span class="connected-pulse">
+                    <span class="pulse-dot"></span>
+                </span>
+                <span id="peer-info">Connected — ready to share</span>
+                <button class="btn-text" id="btn-disconnect">Disconnect</button>
+            </div>
+
+            <!-- Send Area -->
+            <div class="transfer-card">
+                <div class="transfer-header">
+                    <span class="transfer-icon">
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                            <path d="M10 3V13M10 3L6 7M10 3L14 7" stroke="#007AFF" stroke-width="2" stroke-linecap="round"/>
+                            <path d="M3 13V16C3 16.552 3.448 17 4 17H16C16.552 17 17 16.552 17 16V13" stroke="#007AFF" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                    </span>
+                    <span class="transfer-label">Send Files</span>
+                    <span class="transfer-badge" id="send-count">0</span>
+                </div>
+                <div class="drop-zone" id="drop-zone">
+                    <div class="drop-icon">
+                        <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+                            <path d="M18 8V24M18 8L12 14M18 8L24 14" stroke="#8E8E93" stroke-width="2" stroke-linecap="round"/>
+                            <path d="M6 22V28C6 29.105 6.895 30 8 30H28C29.105 30 30 29.105 30 28V22" stroke="#8E8E93" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <p class="drop-title">Tap to select files</p>
+                    <p class="drop-hint">or drag & drop</p>
+                    <input type="file" id="file-input" multiple hidden>
+                </div>
+                <div id="send-queue" class="file-queue"></div>
+            </div>
+
+            <!-- Receive Area -->
+            <div class="transfer-card">
+                <div class="transfer-header">
+                    <span class="transfer-icon">
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                            <path d="M10 17V7M10 17L6 13M10 17L14 13" stroke="#34C759" stroke-width="2" stroke-linecap="round"/>
+                            <path d="M17 7V4C17 3.448 16.552 3 16 3H4C3.448 3 3 3.448 3 4V7" stroke="#34C759" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                    </span>
+                    <span class="transfer-label">Received</span>
+                    <span class="transfer-badge green" id="recv-count">0</span>
+                </div>
+                <div id="receive-queue" class="file-queue">
+                    <p class="empty-hint">No files received yet</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Toast -->
+        <div id="toast" class="toast hidden"></div>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
 </body>
 </html>
