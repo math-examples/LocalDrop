@@ -29,16 +29,19 @@ export class UI {
     }
 
     displayQR(data) {
-        const container = document.getElementById('qr-container');
-        container.innerHTML = '';
-        if (typeof QRCode !== 'undefined') {
-            new QRCode(container, {
-                text: data, width: 220, height: 220,
-                colorDark: '#000000', colorLight: '#ffffff',
-                correctLevel: QRCode.CorrectLevel.M
-            });
-        }
-    }
+  const container = document.getElementById('qr-container');
+  container.innerHTML = '';
+  // QRCode is now globally available from qrcode.min.js
+  if (typeof window.QRCode !== 'undefined') {
+    new window.QRCode(container, {
+      text: data, width: 220, height: 220,
+      colorDark: '#000000', colorLight: '#ffffff',
+      correctLevel: window.QRCode.CorrectLevel.M
+    });
+  } else {
+    console.error('QRCode library not loaded!');
+  }
+}
 
     displayCode(code) {
         document.getElementById('code-text').value = code;
